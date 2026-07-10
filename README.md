@@ -13,7 +13,13 @@
 </p>
 
 <p align="center">
-  <img src="assets/dashboard-overview.png" alt="Aperçu du dashboard d'alerte précoce" width="100%">
+  <a href="https://blakro.github.io/Niger-flood-early-warning/"><strong>🔗 Voir le dashboard en ligne</strong></a>
+</p>
+
+<p align="center">
+  <a href="https://blakro.github.io/Niger-flood-early-warning/">
+    <img src="assets/dashboard-overview.png" alt="Aperçu du dashboard d'alerte précoce" width="100%">
+  </a>
 </p>
 
 ---
@@ -42,7 +48,7 @@ La saison des pluies 2025 a provoqué des inondations meurtrières au Niger (**4
 
 ## 📊 Aperçu du dashboard
 
-Tableau de bord interactif autonome ([`03_dashboard_alerte_niger.html`](03_dashboard_alerte_niger.html)) — KPIs, déclencheur temporel, analyses croisées et table de priorisation triable.
+Tableau de bord interactif autonome — **[🔗 démo en ligne](https://blakro.github.io/Niger-flood-early-warning/)** ou [`03_dashboard_alerte_niger.html`](03_dashboard_alerte_niger.html). KPIs, déclencheur temporel, analyses croisées et table de priorisation triable.
 
 **Analyses climatiques et humanitaires**
 
