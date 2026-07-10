@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alerte précoce inondations — Niger 2025</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--header:#1b3a57;--txt:#212529;--txt2:#6c757d;
+--accent:#2980b9;--rouge:#c0392b;--orange:#e67e22;--vert:#27ae60;--radius:10px;--gap:16px}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--txt);padding:20px}
+.container{max-width:1280px;margin:0 auto}
+.header{background:var(--header);color:#fff;padding:20px 24px;border-radius:var(--radius);
+margin-bottom:var(--gap);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.header h1{font-size:19px;font-weight:600}
+.header .sub{font-size:12px;opacity:.75;margin-top:3px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+.filters select{padding:7px 10px;border-radius:5px;border:1px solid rgba(255,255,255,.25);
+background:rgba(255,255,255,.12);color:#fff;font-size:13px}
+.filters select option{background:var(--header)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.kpi .lab{font-size:12px;color:var(--txt2);text-transform:uppercase;letter-spacing:.5px}
+.kpi .val{font-size:26px;font-weight:700;margin-top:4px}
+.kpi .det{font-size:12px;color:var(--txt2);margin-top:3px}
+.kpi.rouge .val{color:var(--rouge)}.kpi.bleu .val{color:var(--accent)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:var(--gap);margin-bottom:var(--gap)}
+.chart{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chart h3{font-size:14px;font-weight:600;margin-bottom:4px}
+.chart .note{font-size:12px;color:var(--txt2);margin-bottom:12px}
+.chart canvas{max-height:290px}
+.tbl{background:var(--card);border-radius:var(--radius);padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto;margin-bottom:var(--gap)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:9px 10px;border-bottom:2px solid #dee2e6;color:var(--txt2);
+font-size:11px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:var(--txt)}
+td{padding:8px 10px;border-bottom:1px solid #f0f0f0}
+tr:hover td{background:#f8f9fa}
+.badge{display:inline-block;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:600;color:#fff}
+.b-max{background:var(--rouge)}.b-alerte{background:var(--orange)}.b-veille{background:var(--vert)}
+.footer{font-size:12px;color:var(--txt2);padding:8px 4px}
+@media(max-width:768px){.row{grid-template-columns:1fr}.header{flex-direction:column;align-items:flex-start}}
+@media print{.filters{display:none}.chart{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>Système d'alerte précoce inondations — Niger</h1>
+      <div class="sub">Saison 2025 · CHIRPS / MODIS (WFP) · Impacts OCHA au 29/09/2025 · Historique pluies 1981–2025</div>
+    </div>
+    <div class="filters">
+      <select id="f-region"><option value="">Toutes les régions</option></select>
+      <select id="f-niveau"><option value="">Tous les niveaux</option>
+        <option>Alerte maximale</option><option>Alerte</option><option>Veille</option></select>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi rouge"><div class="lab">Personnes sinistrées</div><div class="val" id="k-sin">–</div><div class="det" id="k-sin-d"></div></div>
+    <div class="kpi rouge"><div class="lab">Décès</div><div class="val" id="k-dec">–</div><div class="det">noyade, effondrement, foudre</div></div>
+    <div class="kpi"><div class="lab">Maisons effondrées</div><div class="val" id="k-mai">–</div><div class="det" id="k-mai-d"></div></div>
+    <div class="kpi bleu"><div class="lab">Saison des pluies 2025</div><div class="val">119,5&nbsp;%</div><div class="det">de la normale — rang 5/45 (~décennale)</div></div>
+    <div class="kpi bleu"><div class="lab">Rappel 2024</div><div class="val">148&nbsp;%</div><div class="det">record en 45 ans (~quarantennale)</div></div>
+  </div>
+
+  <div class="row">
+    <div class="chart" style="grid-column:1/-1">
+      <h3>Le déclencheur temporel : pluies saisonnières nationales, 1981–2025</h3>
+      <div class="note">Juin–septembre, en % de la normale. Les saisons ≥ 115–120 % (ligne pointillée) correspondent aux années d'inondations majeures — dont 2024 (record) et 2025.</div>
+      <canvas id="c-nat"></canvas>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="chart">
+      <h3>Départements les plus sinistrés</h3>
+      <div class="note">Personnes sinistrées, inondations 2025 (top 12 du filtre courant).</div>
+      <canvas id="c-top"></canvas>
+    </div>
+    <div class="chart">
+      <h3>Pluie ≠ impact : le constat central</h3>
+      <div class="note">Chaque point = un département. L'anomalie de pluie ne discrimine pas les impacts (AUC ≈ 0,5) : l'exposition locale domine.</div>
+      <canvas id="c-scatter"></canvas>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="chart">
+      <h3>Sinistrés par région</h3>
+      <div class="note">Répartition des 473&nbsp;734 personnes sinistrées.</div>
+      <canvas id="c-reg"></canvas>
+    </div>
+    <div class="chart">
+      <h3>Analyse de seuils — anomalie de pluie 1 mois (r1q)</h3>
+      <div class="note">Sensibilité vs spécificité d'un déclencheur purement pluviométrique (impact ≥ 5&nbsp;000 sinistrés, 2025). Les deux courbes ne se croisent jamais haut : la pluie seule ne suffit pas à localiser.</div>
+      <canvas id="c-seuils"></canvas>
+    </div>
+  </div>
+
+  <div class="tbl">
+    <h3 style="font-size:14px;margin-bottom:4px">Priorisation par département — score composite aléa × exposition</h3>
+    <div class="note" style="font-size:12px;color:var(--txt2);margin-bottom:12px">Score = moyenne géométrique (percentile pluviométrique historique × exposition observée). Cliquer un en-tête pour trier.</div>
+    <table id="t-dep"><thead><tr>
+      <th data-k="departement">Département</th><th data-k="region">Région</th>
+      <th data-k="score_composite">Score</th><th data-k="niveau_alerte">Niveau</th>
+      <th data-k="sinistres">Sinistrés</th><th data-k="deces">Décès</th>
+      <th data-k="pluie_pct_normale">Pluie (% norm.)</th><th data-k="r1q_max">Pic r1q (%)</th>
+      <th data-k="typologie">Typologie</th>
+    </tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="footer">
+    Sources : WFP (CHIRPS, MODIS-NDVI), OCHA Niger, JRC ASAP · Données arrêtées au <b>29 septembre 2025</b>.
+    Non appariés : Ville de Zinder (49 186 sinistrés), Ville de Maradi, Bankilaré — Pcodes absents de la nomenclature WFP.
+    L'exposition est ici dérivée des impacts 2025 (proxy) — à remplacer par WorldPop / empreintes bâties en production.
+  </div>
+</div>
+
+<script>
+const DATA = {"departements": [{"pcode": "NE001001", "region": "Agadez", "departement": "Aderbissinat", "sinistres": 739, "deces": 0, "maisons": 51, "pluie_pct_normale": 124.5, "r1q_max": 156.4, "score_composite": 70.0, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE001002", "region": "Agadez", "departement": "Arlit", "sinistres": 3016, "deces": 0, "maisons": 420, "pluie_pct_normale": 132.3, "r1q_max": 163.3, "score_composite": 77.1, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE001003", "region": "Agadez", "departement": "Bilma", "sinistres": 3059, "deces": 0, "maisons": 460, "pluie_pct_normale": 169.4, "r1q_max": 131.5, "score_composite": 83.0, "niveau_alerte": "Alerte maximale", "typologie": "B - Exposition modérée"}, {"pcode": "NE001004", "region": "Agadez", "departement": "Iferouane", "sinistres": 512, "deces": 0, "maisons": 1, "pluie_pct_normale": 114.8, "r1q_max": 120.8, "score_composite": 68.0, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE001005", "region": "Agadez", "departement": "Ingall", "sinistres": 0, "deces": 4, "maisons": 1, "pluie_pct_normale": 131.7, "r1q_max": 153.9, "score_composite": 0.0, "niveau_alerte": "Veille", "typologie": "D - Faible impact observé"}, {"pcode": "NE001005", "region": "Agadez", "departement": "Ingall", "sinistres": 320, "deces": 0, "maisons": 8, "pluie_pct_normale": 131.7, "r1q_max": 153.9, "score_composite": 67.1, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE001006", "region": "Agadez", "departement": "Tchirozerine", "sinistres": 7347, "deces": 8, "maisons": 781, "pluie_pct_normale": 131.2, "r1q_max": 161.6, "score_composite": 83.4, "niveau_alerte": "Alerte maximale", "typologie": "B - Exposition modérée"}, {"pcode": "NE002002", "region": "Diffa", "departement": "Diffa", "sinistres": 6243, "deces": 0, "maisons": 847, "pluie_pct_normale": 134.8, "r1q_max": 203.4, "score_composite": 79.4, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE002003", "region": "Diffa", "departement": "Goudoumaria", "sinistres": 3, "deces": 1, "maisons": 1, "pluie_pct_normale": 138.7, "r1q_max": 172.1, "score_composite": 33.3, "niveau_alerte": "Veille", "typologie": "D - Faible impact observé"}, {"pcode": "NE002004", "region": "Diffa", "departement": "Maïné Soroa", "sinistres": 3678, "deces": 0, "maisons": 503, "pluie_pct_normale": 134.8, "r1q_max": 189.1, "score_composite": 80.1, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE002006", "region": "Diffa", "departement": "N'guigmi", "sinistres": 6164, "deces": 0, "maisons": 631, "pluie_pct_normale": 140.1, "r1q_max": 205.6, "score_composite": 81.5, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE003001", "region": "Dosso", "departement": "Boboye", "sinistres": 5948, "deces": 1, "maisons": 468, "pluie_pct_normale": 114.7, "r1q_max": 144.3, "score_composite": 81.3, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE003002", "region": "Dosso", "departement": "Dioundiou", "sinistres": 20783, "deces": 0, "maisons": 1379, "pluie_pct_normale": 116.2, "r1q_max": 148.5, "score_composite": 85.9, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE003003", "region": "Dosso", "departement": "Dogondoutchi", "sinistres": 8263, "deces": 0, "maisons": 445, "pluie_pct_normale": 116.7, "r1q_max": 157.7, "score_composite": 85.0, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE003004", "region": "Dosso", "departement": "Dosso", "sinistres": 3790, "deces": 3, "maisons": 581, "pluie_pct_normale": 115.5, "r1q_max": 142.3, "score_composite": 80.2, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE003005", "region": "Dosso", "departement": "Falmey", "sinistres": 11074, "deces": 0, "maisons": 460, "pluie_pct_normale": 115.5, "r1q_max": 145.2, "score_composite": 84.2, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE003006", "region": "Dosso", "departement": "Gaya", "sinistres": 11474, "deces": 0, "maisons": 875, "pluie_pct_normale": 106.0, "r1q_max": 128.7, "score_composite": 75.2, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE003007", "region": "Dosso", "departement": "Loga", "sinistres": 4372, "deces": 1, "maisons": 378, "pluie_pct_normale": 114.1, "r1q_max": 144.4, "score_composite": 79.9, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE003008", "region": "Dosso", "departement": "Tibiri", "sinistres": 22764, "deces": 2, "maisons": 3667, "pluie_pct_normale": 115.6, "r1q_max": 142.1, "score_composite": 87.4, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE004001", "region": "Maradi", "departement": "Aguié", "sinistres": 19238, "deces": 0, "maisons": 1455, "pluie_pct_normale": 126.9, "r1q_max": 154.7, "score_composite": 87.8, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE004002", "region": "Maradi", "departement": "Bermo", "sinistres": 1623, "deces": 0, "maisons": 173, "pluie_pct_normale": 116.3, "r1q_max": 157.0, "score_composite": 71.1, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE004003", "region": "Maradi", "departement": "Dakoro", "sinistres": 178, "deces": 0, "maisons": 22, "pluie_pct_normale": 121.3, "r1q_max": 163.4, "score_composite": 62.8, "niveau_alerte": "Veille", "typologie": "C - Vigilance"}, {"pcode": "NE004004", "region": "Maradi", "departement": "Gazaoua", "sinistres": 6576, "deces": 5, "maisons": 699, "pluie_pct_normale": 121.8, "r1q_max": 148.1, "score_composite": 84.9, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE004005", "region": "Maradi", "departement": "Guidan Roumdji", "sinistres": 88107, "deces": 14, "maisons": 8023, "pluie_pct_normale": 123.2, "r1q_max": 167.6, "score_composite": 94.3, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE004006", "region": "Maradi", "departement": "Madarounfa", "sinistres": 3812, "deces": 0, "maisons": 453, "pluie_pct_normale": 130.7, "r1q_max": 167.1, "score_composite": 83.2, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE004008", "region": "Maradi", "departement": "Mayahi", "sinistres": 24055, "deces": 16, "maisons": 4987, "pluie_pct_normale": 122.6, "r1q_max": 165.1, "score_composite": 87.6, "niveau_alerte": "Alerte maximale", "typologie": "C - Vigilance"}, {"pcode": "NE004009", "region": "Maradi", "departement": "Tessaoua", "sinistres": 4505, "deces": 2, "maisons": 164, "pluie_pct_normale": 120.9, "r1q_max": 164.5, "score_composite": 81.0, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE008001", "region": "Niamey", "departement": "Ville de Niamey", "sinistres": 837, "deces": 7, "maisons": 114, "pluie_pct_normale": 104.6, "r1q_max": 126.3, "score_composite": 62.8, "niveau_alerte": "Veille", "typologie": "C - Vigilance"}, {"pcode": "NE005001", "region": "Tahoua", "departement": "Abalak", "sinistres": 2621, "deces": 0, "maisons": 346, "pluie_pct_normale": 115.6, "r1q_max": 170.7, "score_composite": 76.4, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE005001", "region": "Tahoua", "departement": "Abalak", "sinistres": 6, "deces": 0, "maisons": 1, "pluie_pct_normale": 115.6, "r1q_max": 170.7, "score_composite": 38.0, "niveau_alerte": "Veille", "typologie": "D - Faible impact observé"}, {"pcode": "NE005003", "region": "Tahoua", "departement": "Birni N'Konni", "sinistres": 762, "deces": 0, "maisons": 97, "pluie_pct_normale": 124.8, "r1q_max": 177.3, "score_composite": 72.9, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE005004", "region": "Tahoua", "departement": "Bouza", "sinistres": 9062, "deces": 4, "maisons": 1479, "pluie_pct_normale": 107.0, "r1q_max": 152.3, "score_composite": 74.2, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE005005", "region": "Tahoua", "departement": "Illéla", "sinistres": 1318, "deces": 2, "maisons": 198, "pluie_pct_normale": 115.2, "r1q_max": 171.4, "score_composite": 73.0, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE005006", "region": "Tahoua", "departement": "Keita", "sinistres": 1500, "deces": 0, "maisons": 244, "pluie_pct_normale": 112.6, "r1q_max": 165.8, "score_composite": 71.7, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE005006", "region": "Tahoua", "departement": "Keita", "sinistres": 321, "deces": 0, "maisons": 29, "pluie_pct_normale": 112.6, "r1q_max": 165.8, "score_composite": 63.7, "niveau_alerte": "Veille", "typologie": "C - Vigilance"}, {"pcode": "NE005007", "region": "Tahoua", "departement": "Madaoua", "sinistres": 14264, "deces": 14, "maisons": 2110, "pluie_pct_normale": 111.1, "r1q_max": 158.0, "score_composite": 82.0, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE005007", "region": "Tahoua", "departement": "Madaoua", "sinistres": 22, "deces": 1, "maisons": 0, "pluie_pct_normale": 111.1, "r1q_max": 158.0, "score_composite": 46.9, "niveau_alerte": "Veille", "typologie": "D - Faible impact observé"}, {"pcode": "NE005008", "region": "Tahoua", "departement": "Malbaza", "sinistres": 674, "deces": 6, "maisons": 96, "pluie_pct_normale": 114.6, "r1q_max": 172.1, "score_composite": 69.5, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE005009", "region": "Tahoua", "departement": "Tahoua", "sinistres": 255, "deces": 1, "maisons": 15, "pluie_pct_normale": 119.4, "r1q_max": 184.5, "score_composite": 65.8, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE006001", "region": "Tillabéri", "departement": "Abala", "sinistres": 6, "deces": 0, "maisons": 0, "pluie_pct_normale": 95.7, "r1q_max": 144.1, "score_composite": 29.6, "niveau_alerte": "Veille", "typologie": "D - Faible impact observé"}, {"pcode": "NE006002", "region": "Tillabéri", "departement": "Ayerou", "sinistres": 1526, "deces": 0, "maisons": 175, "pluie_pct_normale": 132.9, "r1q_max": 169.0, "score_composite": 78.4, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE006003", "region": "Tillabéri", "departement": "Balleyara", "sinistres": 7770, "deces": 0, "maisons": 418, "pluie_pct_normale": 115.5, "r1q_max": 135.7, "score_composite": 83.6, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE006006", "region": "Tillabéri", "departement": "Filingué", "sinistres": 18180, "deces": 1, "maisons": 579, "pluie_pct_normale": 105.1, "r1q_max": 142.8, "score_composite": 77.0, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE006007", "region": "Tillabéri", "departement": "Gothèye", "sinistres": 2347, "deces": 0, "maisons": 184, "pluie_pct_normale": 125.6, "r1q_max": 151.9, "score_composite": 79.8, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE006008", "region": "Tillabéri", "departement": "Kollo", "sinistres": 9228, "deces": 2, "maisons": 615, "pluie_pct_normale": 111.5, "r1q_max": 129.6, "score_composite": 82.3, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE006009", "region": "Tillabéri", "departement": "Ouallam", "sinistres": 1890, "deces": 0, "maisons": 17, "pluie_pct_normale": 111.2, "r1q_max": 124.7, "score_composite": 72.8, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE006010", "region": "Tillabéri", "departement": "Say", "sinistres": 10124, "deces": 1, "maisons": 874, "pluie_pct_normale": 106.8, "r1q_max": 127.8, "score_composite": 77.1, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE006011", "region": "Tillabéri", "departement": "Téra", "sinistres": 60, "deces": 2, "maisons": 6, "pluie_pct_normale": 129.9, "r1q_max": 167.4, "score_composite": 58.7, "niveau_alerte": "Veille", "typologie": "D - Faible impact observé"}, {"pcode": "NE006012", "region": "Tillabéri", "departement": "Tillabéri", "sinistres": 4307, "deces": 0, "maisons": 358, "pluie_pct_normale": 121.0, "r1q_max": 141.6, "score_composite": 82.8, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE006013", "region": "Tillabéri", "departement": "Torodi", "sinistres": 1681, "deces": 0, "maisons": 273, "pluie_pct_normale": 115.8, "r1q_max": 130.3, "score_composite": 74.2, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE007002", "region": "Zinder", "departement": "Damagaram Takaya", "sinistres": 7349, "deces": 1, "maisons": 433, "pluie_pct_normale": 129.7, "r1q_max": 171.6, "score_composite": 82.3, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE007003", "region": "Zinder", "departement": "Dungass", "sinistres": 957, "deces": 1, "maisons": 61, "pluie_pct_normale": 120.8, "r1q_max": 140.9, "score_composite": 73.2, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE007004", "region": "Zinder", "departement": "Gouré", "sinistres": 1383, "deces": 0, "maisons": 127, "pluie_pct_normale": 138.7, "r1q_max": 160.2, "score_composite": 76.1, "niveau_alerte": "Alerte", "typologie": "B - Exposition modérée"}, {"pcode": "NE007005", "region": "Zinder", "departement": "Kantché", "sinistres": 28340, "deces": 2, "maisons": 3231, "pluie_pct_normale": 119.6, "r1q_max": 144.3, "score_composite": 87.2, "niveau_alerte": "Alerte maximale", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE007006", "region": "Zinder", "departement": "Magaria", "sinistres": 4184, "deces": 4, "maisons": 514, "pluie_pct_normale": 122.1, "r1q_max": 146.5, "score_composite": 80.7, "niveau_alerte": "Alerte", "typologie": "A - Prioritaire (forte exposition)"}, {"pcode": "NE007007", "region": "Zinder", "departement": "Mirriah", "sinistres": 6198, "deces": 3, "maisons": 584, "pluie_pct_normale": 120.3, "r1q_max": 149.2, "score_composite": 82.6, "niveau_alerte": "Alerte", "typologie": "C - Vigilance"}, {"pcode": "NE007008", "region": "Zinder", "departement": "Takeita", "sinistres": 3908, "deces": 1, "maisons": 12, "pluie_pct_normale": 127.1, "r1q_max": 168.4, "score_composite": 83.3, "niveau_alerte": "Alerte maximale", "typologie": "C - Vigilance"}, {"pcode": "NE007008", "region": "Zinder", "departement": "Takeita", "sinistres": 5067, "deces": 2, "maisons": 223, "pluie_pct_normale": 127.1, "r1q_max": 168.4, "score_composite": 84.6, "niveau_alerte": "Alerte maximale", "typologie": "C - Vigilance"}, {"pcode": "NE007009", "region": "Zinder", "departement": "Tanout", "sinistres": 10454, "deces": 2, "maisons": 209, "pluie_pct_normale": 128.7, "r1q_max": 182.8, "score_composite": 86.1, "niveau_alerte": "Alerte maximale", "typologie": "B - Exposition modérée"}], "national": [{"year": 1981, "pct_normal": 90.8}, {"year": 1982, "pct_normal": 79.5}, {"year": 1983, "pct_normal": 78.7}, {"year": 1984, "pct_normal": 49.5}, {"year": 1985, "pct_normal": 84.9}, {"year": 1986, "pct_normal": 93.6}, {"year": 1987, "pct_normal": 71.3}, {"year": 1988, "pct_normal": 115.8}, {"year": 1989, "pct_normal": 101.0}, {"year": 1990, "pct_normal": 80.2}, {"year": 1991, "pct_normal": 94.5}, {"year": 1992, "pct_normal": 96.6}, {"year": 1993, "pct_normal": 81.9}, {"year": 1994, "pct_normal": 132.6}, {"year": 1995, "pct_normal": 93.9}, {"year": 1996, "pct_normal": 86.7}, {"year": 1997, "pct_normal": 82.5}, {"year": 1998, "pct_normal": 116.9}, {"year": 1999, "pct_normal": 127.4}, {"year": 2000, "pct_normal": 90.4}, {"year": 2001, "pct_normal": 106.5}, {"year": 2002, "pct_normal": 100.3}, {"year": 2003, "pct_normal": 118.1}, {"year": 2004, "pct_normal": 91.2}, {"year": 2005, "pct_normal": 108.1}, {"year": 2006, "pct_normal": 102.8}, {"year": 2007, "pct_normal": 102.0}, {"year": 2008, "pct_normal": 100.4}, {"year": 2009, "pct_normal": 80.5}, {"year": 2010, "pct_normal": 109.1}, {"year": 2011, "pct_normal": 87.3}, {"year": 2012, "pct_normal": 115.2}, {"year": 2013, "pct_normal": 96.2}, {"year": 2014, "pct_normal": 94.6}, {"year": 2015, "pct_normal": 101.5}, {"year": 2016, "pct_normal": 96.4}, {"year": 2017, "pct_normal": 90.7}, {"year": 2018, "pct_normal": 114.5}, {"year": 2019, "pct_normal": 101.7}, {"year": 2020, "pct_normal": 132.6}, {"year": 2021, "pct_normal": 102.8}, {"year": 2022, "pct_normal": 113.0}, {"year": 2023, "pct_normal": 101.0}, {"year": 2024, "pct_normal": 147.9}, {"year": 2025, "pct_normal": 119.4}], "seuils": [{"seuil_r1q": 110, "sensibilité": 1.0, "spécificité": 0.0, "départements_en_alerte": 59}, {"seuil_r1q": 120, "sensibilité": 1.0, "spécificité": 0.0, "départements_en_alerte": 59}, {"seuil_r1q": 130, "sensibilité": 0.88, "spécificité": 0.09, "départements_en_alerte": 53}, {"seuil_r1q": 140, "sensibilité": 0.83, "spécificité": 0.14, "départements_en_alerte": 50}, {"seuil_r1q": 150, "sensibilité": 0.5, "spécificité": 0.31, "départements_en_alerte": 36}, {"seuil_r1q": 160, "sensibilité": 0.33, "spécificité": 0.49, "départements_en_alerte": 26}, {"seuil_r1q": 170, "sensibilité": 0.17, "spécificité": 0.77, "départements_en_alerte": 12}, {"seuil_r1q": 180, "sensibilité": 0.12, "spécificité": 0.94, "départements_en_alerte": 5}], "meta": {"date_donnees": "29 septembre 2025", "non_apparies": "Ville de Zinder (49 186 sinistrés), Ville de Maradi, Bankilaré — Pcodes absents de la nomenclature WFP"}};
+const COL = {'Alerte maximale':'#c0392b','Alerte':'#e67e22','Veille':'#27ae60'};
+const fmt = n => n.toLocaleString('fr-FR');
+let charts = {};
+
+const selR = document.getElementById('f-region');
+[...new Set(DATA.departements.map(d=>d.region))].sort().forEach(r=>{
+  const o=document.createElement('option');o.textContent=r;selR.appendChild(o);});
+selR.onchange = refresh;
+document.getElementById('f-niveau').onchange = refresh;
+
+function filtered(){
+  const r=selR.value, n=document.getElementById('f-niveau').value;
+  return DATA.departements.filter(d=>(!r||d.region===r)&&(!n||d.niveau_alerte===n));
+}
+
+function kpis(rows){
+  const s=rows.reduce((a,d)=>a+d.sinistres,0), dc=rows.reduce((a,d)=>a+d.deces,0),
+        m=rows.reduce((a,d)=>a+d.maisons,0);
+  document.getElementById('k-sin').textContent=fmt(s);
+  document.getElementById('k-sin-d').textContent=rows.length+' départements (hors villes non appariées)';
+  document.getElementById('k-dec').textContent=fmt(dc);
+  document.getElementById('k-mai').textContent=fmt(m);
+  document.getElementById('k-mai-d').textContent='+ cases, greniers, latrines…';
+}
+
+function natChart(){
+  const ctx=document.getElementById('c-nat');
+  charts.nat=new Chart(ctx,{type:'bar',data:{
+    labels:DATA.national.map(d=>d.year),
+    datasets:[{label:'% de la normale',data:DATA.national.map(d=>d.pct_normal),
+      backgroundColor:DATA.national.map(d=>d.year===2024||d.year===2025?'#c0392b':(d.pct_normal>115?'#2980b9':'#b8c2cc'))}]},
+    options:{responsive:true,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.parsed.y.toFixed(1)+' % de la normale'}}},
+      scales:{y:{min:60,title:{display:true,text:'% normale'},
+        grid:{color:ctx2=>ctx2.tick.value===100?'#000':(ctx2.tick.value===120?'#c0392b':'#eee')}}}}});
+}
+
+function topChart(rows){
+  const top=[...rows].sort((a,b)=>b.sinistres-a.sinistres).slice(0,12);
+  if(charts.top)charts.top.destroy();
+  charts.top=new Chart(document.getElementById('c-top'),{type:'bar',data:{
+    labels:top.map(d=>d.departement),
+    datasets:[{data:top.map(d=>d.sinistres),
+      backgroundColor:top.map(d=>COL[d.niveau_alerte]||'#95a5a6')}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>fmt(c.parsed.x)+' sinistrés'}}},
+      scales:{x:{ticks:{callback:v=>v>=1000?(v/1000)+'k':v}}}}});
+}
+
+function scatterChart(rows){
+  if(charts.sc)charts.sc.destroy();
+  charts.sc=new Chart(document.getElementById('c-scatter'),{type:'scatter',data:{
+    datasets:['Alerte maximale','Alerte','Veille'].map(n=>({label:n,
+      data:rows.filter(d=>d.niveau_alerte===n).map(d=>({x:d.r1q_max,y:d.sinistres+1,l:d.departement})),
+      backgroundColor:COL[n]}))},
+    options:{responsive:true,plugins:{tooltip:{callbacks:{
+      label:c=>c.raw.l+' : r1q '+c.raw.x.toFixed(0)+'%, '+fmt(Math.round(c.raw.y-1))+' sinistrés'}}},
+      scales:{x:{title:{display:true,text:'Pic anomalie pluie 1 mois, saison 2025 (%)'}},
+        y:{type:'logarithmic',title:{display:true,text:'Personnes sinistrées (log)'}}}}});
+}
+
+function regChart(rows){
+  const agg={};rows.forEach(d=>agg[d.region]=(agg[d.region]||0)+d.sinistres);
+  const es=Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  if(charts.reg)charts.reg.destroy();
+  charts.reg=new Chart(document.getElementById('c-reg'),{type:'doughnut',data:{
+    labels:es.map(e=>e[0]),datasets:[{data:es.map(e=>e[1]),
+      backgroundColor:['#c0392b','#e67e22','#f1c40f','#2980b9','#27ae60','#8e44ad','#16a085','#7f8c8d']}]},
+    options:{responsive:true,plugins:{legend:{position:'right'},
+      tooltip:{callbacks:{label:c=>c.label+' : '+fmt(c.parsed)}}}}});
+}
+
+function seuilsChart(){
+  charts.se=new Chart(document.getElementById('c-seuils'),{type:'line',data:{
+    labels:DATA.seuils.map(s=>s.seuil_r1q+' %'),
+    datasets:[
+      {label:'Sensibilité (crises détectées)',data:DATA.seuils.map(s=>s['sensibilité']*100),borderColor:'#c0392b',backgroundColor:'#c0392b20',tension:.3},
+      {label:'Spécificité (fausses alertes évitées)',data:DATA.seuils.map(s=>s['spécificité']*100),borderColor:'#2980b9',backgroundColor:'#2980b920',tension:.3}]},
+    options:{responsive:true,scales:{y:{min:0,max:100,ticks:{callback:v=>v+' %'}},
+      x:{title:{display:true,text:'Seuil de déclenchement r1q_max'}}}}});
+}
+
+let sortK='score_composite',sortAsc=false;
+function table(rows){
+  const tb=document.querySelector('#t-dep tbody');tb.innerHTML='';
+  const cls={'Alerte maximale':'b-max','Alerte':'b-alerte','Veille':'b-veille'};
+  [...rows].sort((a,b)=>{const x=a[sortK],y=b[sortK];
+    return (typeof x==='string'?x.localeCompare(y):x-y)*(sortAsc?1:-1);})
+  .forEach(d=>{
+    tb.insertAdjacentHTML('beforeend',`<tr><td><b>${d.departement}</b></td><td>${d.region}</td>
+    <td><b>${d.score_composite.toFixed(1)}</b></td>
+    <td><span class="badge ${cls[d.niveau_alerte]||''}">${d.niveau_alerte}</span></td>
+    <td>${fmt(d.sinistres)}</td><td>${d.deces}</td>
+    <td>${d.pluie_pct_normale.toFixed(0)}</td><td>${d.r1q_max.toFixed(0)}</td>
+    <td style="font-size:12px;color:#6c757d">${d.typologie}</td></tr>`);});
+}
+document.querySelectorAll('#t-dep th').forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k;if(sortK===k)sortAsc=!sortAsc;else{sortK=k;sortAsc=k==='departement'||k==='region';}
+  table(filtered());});
+
+function refresh(){const r=filtered();kpis(r);topChart(r);scatterChart(r);regChart(r);table(r);}
+natChart();seuilsChart();refresh();
+</script>
+</body>
+</html>
