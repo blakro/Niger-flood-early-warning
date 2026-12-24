@@ -1,14 +1,21 @@
 -- ============================================================================
 -- Système d'alerte précoce inondations — Niger
 -- Étape 2 du pipeline : requêtes SQL opérationnelles
--- Base : exports/niger_alerte.db (SQLite, générée par le notebook EDA)
+-- Base : niger_alerte.db (SQLite, générée par le notebook EDA)
 --
 -- Tables :
 --   pluies_dekadaires (date, PCODE, rfh, rfh_avg, r1q, r3q)   1981-2026, adm2
 --   ndvi_dekadaire    (date, PCODE, vim, vim_avg, viq)          2002-2026, adm2
---   inondations_2025  (impacts OCHA par département, 29/09/2025)
+--   inondations_2025  (impacts OCHA, une ligne par département, 29/09/2025)
 --   saisons_pluies    (PCODE, year, rfh_sum, pct_normal, r1q_max, pctl_pluie...)
 --   risque_2025       (scores composites et niveaux d'alerte par département)
+--   pluies_nationales, bilans_annuels, suivi_dekades, seuils_r1q
+--                     (séries reprises par le tableau de bord et le rapport)
+--
+-- Pour croiser pluie et impacts, passer par PCODE_PLUIE (pcode_pluie) : la ville
+-- de Zinder, la ville de Maradi et Bankilaré n'existent pas dans la nomenclature
+-- WFP et portent la pluie du département voisin. Une jointure directe sur PCODE
+-- les ferait disparaître du résultat.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -27,12 +34,13 @@ ORDER BY score_composite DESC;
 
 -- ----------------------------------------------------------------------------
 -- Q2. DÉCLENCHEUR TEMPOREL : classement des saisons 1981-2025 (national)
--- Une saison > 115-120 % de la normale = année à risque d'inondations majeures
+-- Sur 2017-2025, plus la saison est pluvieuse, plus le bilan est lourd
+-- (voir bilans_annuels) ; le signal n'est fiable que vers la fin août
 -- ----------------------------------------------------------------------------
 SELECT year,
        ROUND(100.0 * SUM(rfh_sum) / SUM(rfh_avg_sum), 1) AS pct_normale_nationale,
        RANK() OVER (ORDER BY SUM(rfh_sum) / SUM(rfh_avg_sum) DESC) AS rang,
-       ROUND(45.0 / RANK() OVER (ORDER BY SUM(rfh_sum) / SUM(rfh_avg_sum) DESC), 1)
+       ROUND(1.0 * COUNT(*) OVER () / RANK() OVER (ORDER BY SUM(rfh_sum) / SUM(rfh_avg_sum) DESC), 1)
            AS periode_retour_ans
 FROM saisons_pluies
 WHERE year < 2026
@@ -41,13 +49,13 @@ ORDER BY pct_normale_nationale DESC
 LIMIT 10;
 
 -- ----------------------------------------------------------------------------
--- Q3. SUIVI DÉCADAIRE TEMPS RÉEL : dernières anomalies de pluie par département
+-- Q3. SUIVI DÉCADAIRE : dernières anomalies de pluie par département
 -- À exécuter à chaque mise à jour CHIRPS (tous les 10 jours)
 -- ----------------------------------------------------------------------------
 WITH derniere_dekade AS (
     SELECT MAX(date) AS d FROM pluies_dekadaires WHERE rfh IS NOT NULL
 )
-SELECT p.PCODE,
+SELECT COALESCE(r.pcode, p.PCODE) AS pcode,
        r.region, r.departement,
        p.date,
        ROUND(p.rfh, 1)      AS pluie_mm,
@@ -59,12 +67,12 @@ SELECT p.PCODE,
             ELSE 'NORMAL' END AS statut_pluie
 FROM pluies_dekadaires p
 JOIN derniere_dekade d ON p.date = d.d
-LEFT JOIN risque_2025 r ON r.pcode = p.PCODE
+LEFT JOIN risque_2025 r ON r.pcode_pluie = p.PCODE
 ORDER BY p.r1q DESC;
 
 -- ----------------------------------------------------------------------------
 -- Q4. CROISEMENT ALÉA x IMPACT : la pluie explique-t-elle les sinistrés 2025 ?
--- (illustre le constat central : non — l'exposition domine)
+-- (non : une pluie plus anormale ne va pas avec plus de sinistrés par département)
 -- ----------------------------------------------------------------------------
 SELECT CASE WHEN s.r1q_max >= 150 THEN '>= 150 %'
             WHEN s.r1q_max >= 130 THEN '130-150 %'
@@ -73,7 +81,7 @@ SELECT CASE WHEN s.r1q_max >= 150 THEN '>= 150 %'
        SUM(i."Personnes sinistrées")         AS sinistres_total,
        ROUND(AVG(i."Personnes sinistrées"))  AS sinistres_moyen
 FROM saisons_pluies s
-JOIN inondations_2025 i ON i.PCODE = s.PCODE
+JOIN inondations_2025 i ON i.PCODE_PLUIE = s.PCODE
 WHERE s.year = 2025
 GROUP BY classe_anomalie_pluie
 ORDER BY MIN(s.r1q_max) DESC;
@@ -109,7 +117,7 @@ SELECT r.region, r.departement,
        r.sinistres
 FROM ndvi_recent n
 JOIN saisons_pluies s ON s.PCODE = n.PCODE AND s.year = 2025
-JOIN risque_2025 r    ON r.pcode = n.PCODE
+JOIN risque_2025 r    ON r.pcode_pluie = n.PCODE
 ORDER BY r.sinistres DESC
 LIMIT 15;
 
