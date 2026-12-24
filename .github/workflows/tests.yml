@@ -1,0 +1,30 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  coherence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Les fichiers publiés sont cohérents entre eux
+        run: pytest -q
+      - name: Le notebook et le rapport se régénèrent depuis le dossier du projet
+        run: |
+          jupyter nbconvert --to notebook --execute --output-dir /tmp 01_eda_alerte_precoce_niger.ipynb
+          python 05_generer_rapport.py
+      - name: Les fichiers régénérés donnent les mêmes résultats
+        run: |
+          pytest -q
+          git diff --exit-code --stat -- risque_departements_2025.csv 03_dashboard_alerte_niger.html
